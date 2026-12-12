@@ -17,7 +17,12 @@ jobs:
 
       - name: Find the project folder
         run: |
-          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)")
+          SETTINGS_FILE=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "No Gradle project was found in the repository." >&2
+            exit 1
+          fi
+          DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
@@ -25,10 +30,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Get the Android SDK pieces
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;34.0.0" || true
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;34.0.0'
 
       - uses: gradle/actions/setup-gradle@v4
         with:
